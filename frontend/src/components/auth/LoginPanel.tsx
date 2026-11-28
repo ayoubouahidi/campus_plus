@@ -13,8 +13,7 @@ export interface LoginPanelProps extends Omit<React.HTMLAttributes<HTMLDivElemen
   error?: LoginErrorKind | null;
   // A good-news line above the buttons (today: "account created" after a sign-up, ?registered=1).
   notice?: React.ReactNode;
-  // Extra sign-in options under the 42 button: <LoginDivider> + <EmailLoginForm> (Step 11.1), and
-  // <DevLoginForm> on developer machines.
+  // Extra sign-in options under the 42 button: <LoginDivider> + <EmailLoginForm> (Step 11.1).
   children?: React.ReactNode;
 }
 

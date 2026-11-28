@@ -7,7 +7,7 @@ import { getToken } from 'next-auth/jwt';
 // from the browser, the cookie is not (httpOnly), so the token never reaches client JavaScript.
 //
 // The cookie is named "__Secure-authjs.session-token" over HTTPS (nginx) and "authjs.session-token" over plain
-// HTTP (dev without nginx); both are tried. The dev logins store 'dev-token', which Django doesn't know: null.
+// HTTP (dev without nginx); both are tried.
 // cache(): one cookie decode per request, shared by every data call on the page.
 export const getBackendToken = cache(async (): Promise<string | null> => {
   const secret = process.env.AUTH_SECRET;
@@ -16,7 +16,7 @@ export const getBackendToken = cache(async (): Promise<string | null> => {
   for (const secureCookie of [true, false]) {
     const jwt = await getToken({ req, secret, secureCookie });
     const token = jwt?.backendToken;
-    if (typeof token === 'string' && token && token !== 'dev-token') return token;
+    if (typeof token === 'string' && token) return token;
   }
   return null;
 });

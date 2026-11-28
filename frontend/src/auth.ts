@@ -4,8 +4,6 @@ import NextAuth, { CredentialsSignin, type User as AuthUser } from 'next-auth';
 import type { Provider } from 'next-auth/providers';
 import Credentials from 'next-auth/providers/credentials';
 import FortyTwoSchool from 'next-auth/providers/42-school';
-import { confirmDevAccount, findDevAccount } from '@/lib/devAccounts';
-import { mockCurrentUser } from '@/lib/mockData';
 import { BACKEND_UNAVAILABLE_CODE, EMAIL_PATTERN, hasFieldErrors, validateEmailLogin } from '@/lib/login';
 import { normalizeSignupCode } from '@/lib/register';
 import { toSessionState } from '@/lib/session';
@@ -15,7 +13,8 @@ import type { UserRole } from '@/types/api';
 // Auth.js config (Step 5.2), adapted from Ayoub's dashboard (branch Ayoub, dashboard_campus/auth.ts) so both
 // apps log in the same way: 42 Intra → Django POST /auth/sync → our session. Server only: never import this
 // from a 'use client' file. Env: AUTH_SECRET, AUTH_42_SCHOOL_ID/SECRET, BACKEND_URL, BACKEND_INTERNAL_KEY,
-// AUTH_DEV_LOGIN (DOCS.md §7.5). Providers: 42, email + password (§11.1), sign-up code (§28), dev login.
+// (DOCS.md §7.5). Providers: 42, email + password (§11.1), sign-up code (§28). Django is required: no dev
+// fallback accounts or passwords live in this code (removed 2026-11-28, DOCS.md §34).
 
 // The 42 /v2/me fields we send to Django (the full type is huge; we only need these).
 type FortyTwoProfile = {
@@ -35,22 +34,10 @@ type BackendSyncResponse = { token: string; user: { id: number | string; role: U
 const ROLES: readonly UserRole[] = ['STUDENT', 'BOARD_MEMBER', 'SUPERADMIN'];
 const isRole = (value: unknown): value is UserRole => ROLES.includes(value as UserRole);
 
-// "Dev login": a button on /auth/login that signs you in as the mock student without 42, so the team can
-// work on signed-in pages before the 42 keys and /auth/sync exist. Off unless AUTH_DEV_LOGIN=true, and
-// never in a production build. The container runs `next dev` even in `make up`, so the flag is the real guard.
-export const DEV_LOGIN_ENABLED =
-  process.env.AUTH_DEV_LOGIN === 'true' && process.env.NODE_ENV !== 'production';
-
 // Ask Django to create/update the user and give us its own token (TEAM_NEEDS §1b.1, owner Ayoub).
 // null = refuse the login (→ /auth/login?error=AccessDenied).
 async function syncWithBackend(profile: FortyTwoProfile): Promise<BackendSyncResponse | null> {
-  // Same dev fallback as Ayoub's: without BACKEND_URL, skip Django and log in as a STUDENT (dev only).
-  if (!process.env.BACKEND_URL) {
-    if (process.env.NODE_ENV !== 'production') {
-      return { token: 'dev-token', user: { id: `42-${profile.id}`, role: 'STUDENT' } };
-    }
-    return null;
-  }
+  if (!process.env.BACKEND_URL) return null; // no Django: refuse the login
 
   try {
     const res = await fetch(`${process.env.BACKEND_URL}/auth/sync`, {
@@ -91,30 +78,9 @@ class BackendUnavailable extends CredentialsSignin {
   code = BACKEND_UNAVAILABLE_CODE;
 }
 
-// Dev fallback, like syncWithBackend's: without BACKEND_URL (and never in production) the mock student logs in
-// with the password below, and so does any account created on the sign-up form (lib/devAccounts.ts), so the
-// forms can be tried before Django has the endpoints. Same value as the mock student's in devAccounts.ts.
-export const DEV_EMAIL_PASSWORD = 'campushub-dev';
-
 // null = wrong email or password (→ CredentialsSignin). Throws BackendUnavailable when Django can't answer.
 async function loginWithBackend(email: string, password: string): Promise<AuthUser | null> {
-  if (!process.env.BACKEND_URL) {
-    if (process.env.NODE_ENV === 'production') throw new BackendUnavailable();
-    // Dev fallback: the mock student (DEV_EMAIL_PASSWORD) and any account made on the sign-up form (devAccounts).
-    const account = findDevAccount(email);
-    if (!account || account.password !== password) return null;
-    return {
-      id: account.id,
-      name: account.full_name,
-      email: account.email,
-      image: null,
-      role: 'STUDENT',
-      login: null,
-      campus: null,
-      backendToken: 'dev-token',
-      backendUserId: account.id,
-    };
-  }
+  if (!process.env.BACKEND_URL) throw new BackendUnavailable();
 
   let res: Response;
   try {
@@ -151,22 +117,7 @@ async function loginWithBackend(email: string, password: string): Promise<AuthUs
 // expired, 5 wrong tries, or no pending sign-up: one answer for all, on purpose). The token then reads /api/me/,
 // the same user shape as the email login. null = wrong code (→ CredentialsSignin).
 async function confirmSignupWithBackend(email: string, code: string): Promise<AuthUser | null> {
-  if (!process.env.BACKEND_URL) {
-    if (process.env.NODE_ENV === 'production') throw new BackendUnavailable();
-    const account = confirmDevAccount(email, code); // dev fallback: the code is DEV_SIGNUP_CODE
-    if (!account) return null;
-    return {
-      id: account.id,
-      name: account.full_name,
-      email: account.email,
-      image: null,
-      role: 'STUDENT',
-      login: null,
-      campus: null,
-      backendToken: 'dev-token',
-      backendUserId: account.id,
-    };
-  }
+  if (!process.env.BACKEND_URL) throw new BackendUnavailable();
 
   const base = process.env.BACKEND_URL;
   let token: string | undefined;
@@ -242,35 +193,13 @@ const providers: Provider[] = [
   }),
 ];
 
-if (DEV_LOGIN_ENABLED) {
-  providers.push(
-    Credentials({
-      id: 'dev',
-      name: 'Dev login',
-      credentials: {},
-      // No password: the flag above is the gate. Returns the mock user the rest of the app already uses.
-      authorize: () => ({
-        id: mockCurrentUser.id,
-        name: mockCurrentUser.full_name,
-        email: mockCurrentUser.email,
-        image: mockCurrentUser.avatar_url,
-        role: 'STUDENT',
-        login: null,
-        campus: 'Benguerir',
-        backendToken: 'dev-token',
-        backendUserId: mockCurrentUser.id,
-      }),
-    })
-  );
-}
-
 // After a profile change (a new photo, Step 26), the cookie still holds the picture from login time, and the
 // navbar reads the cookie. `updateSession()` re-runs the jwt callback with trigger 'update', which asks Django.
 // What the caller passes is ignored on purpose: Auth.js also accepts POST /api/auth/session from the browser,
 // so the cookie must only ever take values Django confirms (otherwise a student could put any URL there).
 const refreshFromBackend = async (backendToken: unknown): Promise<{ name: string; picture: string | null } | null> => {
   const base = process.env.BACKEND_URL;
-  if (!base || typeof backendToken !== 'string' || !backendToken || backendToken === 'dev-token') return null;
+  if (!base || typeof backendToken !== 'string' || !backendToken) return null;
   try {
     const res = await fetch(`${base}/api/me/`, {
       headers: { Accept: 'application/json', Authorization: `Token ${backendToken}` },
@@ -292,9 +221,8 @@ export const { handlers, auth, signIn, signOut, unstable_update: updateSession }
   // Our page handles both sign-in and errors (?error=AccessDenied | Configuration | …, see lib/login.ts)
   pages: { signIn: '/auth/login', error: '/auth/login' },
   callbacks: {
-    // Runs once, right after 42 (or the dev login) approves the user. false → /auth/login?error=AccessDenied
+    // Runs once, right after 42 or Django approves the user. false → /auth/login?error=AccessDenied
     async signIn({ user, account, profile }) {
-      if (account?.provider === 'dev') return DEV_LOGIN_ENABLED;
       // authorize() already asked Django and filled `user`
       if (account?.provider === 'email' || account?.provider === 'signup-code') return true;
       if (account?.provider !== '42-school' || !profile) return false;

@@ -36,6 +36,11 @@ const NOTICES: Record<string, Notice> = {
     title: "42 sign-in failed",
     description: "Try again, or sign in with your email.",
   },
+  SessionExpired: {
+    tone: "warning",
+    title: "Your session has expired",
+    description: "Sign in again to continue.",
+  },
   AccessDenied: {
     tone: "warning",
     title: "You can’t open that page",

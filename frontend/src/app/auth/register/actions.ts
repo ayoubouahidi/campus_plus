@@ -3,7 +3,6 @@
 import { redirect } from 'next/navigation';
 import { AuthError, CredentialsSignin } from 'next-auth';
 import { signIn } from '@/auth';
-import { addPendingDevAccount, hasPendingDevAccount } from '@/lib/devAccounts';
 import { BACKEND_UNAVAILABLE_CODE, EMAIL_PATTERN, loginHref, safeNextPath } from '@/lib/login';
 import {
   fromDjangoErrors,
@@ -36,14 +35,7 @@ const backendPost = (path: string, body: unknown): Promise<Response> =>
 // Django POST /api/signup/ (Ayoub): 202 "a code was sent" (the account doesn't exist yet), 400 with DRF field
 // errors, 503 when the email couldn't be sent.
 async function createAccount(values: RegisterValues): Promise<SignupResult> {
-  if (!process.env.BACKEND_URL) {
-    if (process.env.NODE_ENV === 'production') return UNAVAILABLE;
-    // Dev fallback (lib/devAccounts.ts): same answers as Django, kept in memory; the code is DEV_SIGNUP_CODE.
-    const created = addPendingDevAccount({ email: values.email, password: values.password, full_name: `${values.first_name} ${values.last_name}` });
-    return created
-      ? { ok: true, next: 'verify' }
-      : { ok: false, state: { error: 'email-taken', fieldErrors: { email: { key: 'emailTaken' } } } };
-  }
+  if (!process.env.BACKEND_URL) return UNAVAILABLE;
 
   let res: Response;
   try {
@@ -125,11 +117,7 @@ export async function verifySignupCode(_previous: SignupCodeState, formData: For
 export async function resendSignupCode(email: string): Promise<ResendResult> {
   const address = email.trim().toLowerCase();
   if (!EMAIL_PATTERN.test(address)) return 'unavailable';
-  if (!process.env.BACKEND_URL) {
-    if (process.env.NODE_ENV === 'production') return 'unavailable';
-    if (hasPendingDevAccount(address)) console.info(`[dev] sign-up code sent again to ${address}`);
-    return 'sent';
-  }
+  if (!process.env.BACKEND_URL) return 'unavailable';
   try {
     const res = await backendPost('/api/signup/resend/', { email: address });
     if (res.status === 429) return 'throttled';

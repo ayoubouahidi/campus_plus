@@ -51,7 +51,7 @@ flowchart LR
 
 - Everything runs in **Docker Compose** (`docker-compose.yml` at the repo root): `nginx`, `frontend`, `web`, `db`, `redis`.
 - `nginx` terminates HTTPS (port 80 redirects to 443) and routes by path (`infrastructure/nginx/nginx.conf`).
-- **Today the frontend uses mock data** (`src/lib/mockData.ts`). It doesn't call Django yet; that's Phase 7. Login is real since Phase 5 (Auth.js + 42, `src/auth.ts`; DOCS §7.5–7.6), with a dev login button while the 42 keys and Django's `/auth/sync` are missing. Email + password login and sign-up (`/auth/register`) since 2026-11-21 (DOCS §11): Django `POST /api/auth/login/` and `POST /api/signup/`, with an in-memory dev fallback (`src/lib/devAccounts.ts`) while `BACKEND_URL` is empty.
+- **All data comes from Django** through `src/lib/data.ts` (no mock fallback since 2026-11-28, DOCS §34). Login: Auth.js with 42 (`src/auth.ts`, DOCS §7.5–7.6), email + password and sign-up with a 6-digit code (DOCS §11, §28). `src/lib/mockData.ts` only feeds the `/design-system` showcase and the `/test` page.
 
 **Stack:** Next.js 16 (App Router, Turbopack) · React 19 · TypeScript (strict) · Tailwind CSS v4. No other runtime dependencies (no state library, no date library, no UI kit).
 

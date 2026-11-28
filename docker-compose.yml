@@ -53,7 +53,6 @@ services:
       AUTH_42_SCHOOL_SECRET: ${AUTH_42_SCHOOL_SECRET:-}
       BACKEND_URL: ${BACKEND_URL:-http://backend:8000}
       BACKEND_INTERNAL_KEY: ${BACKEND_INTERNAL_KEY:-}
-      AUTH_DEV_LOGIN: ${AUTH_DEV_LOGIN:-false}
 
   dashboard:
     build: ./dashboard_campus

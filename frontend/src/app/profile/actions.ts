@@ -3,7 +3,7 @@
 import { getSessionState } from '@/auth';
 import { ApiError, ApiUnavailable } from '@/lib/api/client';
 import { getBackendToken } from '@/lib/api/token';
-import { mocksOnly, updateMyPhone } from '@/lib/data';
+import { updateMyPhone } from '@/lib/data';
 import type { FieldError } from '@/lib/login';
 import { normalizePhone } from '@/lib/phone';
 
@@ -29,7 +29,7 @@ export async function updatePhoneAction(rawPhone: string): Promise<ProfileEditRe
   if (!check.ok) return { ok: false, error: 'invalid', fieldError: check.error };
 
   const token = await getBackendToken();
-  if (!token && !mocksOnly()) return { ok: false, error: 'signed-out' }; // e.g. a dev login while Django is set
+  if (!token) return { ok: false, error: 'signed-out' };
 
   try {
     return { ok: true, phone: await updateMyPhone(check.value, token ?? '') };
