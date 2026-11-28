@@ -6173,3 +6173,11 @@ interface SignupCodeFormProps {
 **Fix.** A 401 now redirects to `/login?error=SessionExpired`. The login page never redirects when `?error=` is set, so it shows the form with "Your session has expired. Sign in again to continue."; signing in replaces the cookie. The student site was not affected.
 
 **Workaround on an old build:** clear the cookies for `dashboard.localhost` (or use a private window).
+
+## 34. No dev accounts, dev password or mock fallback any more (2026-11-28)
+
+**Why.** The evaluation sheet fails a project with "any credentials … in the repository (outside of .env)". The student site still carried a development fallback from before Django was ready: a mock student with a password in the code (`DEV_EMAIL_PASSWORD` in `src/auth.ts`, `src/lib/devAccounts.ts`), in-memory sign-up accounts, a "Dev login" button (`AUTH_DEV_LOGIN`), a fake `'dev-token'`, and mock data served when `BACKEND_URL` was empty. Docker always sets `BACKEND_URL`, so none of it ran; it was only a risk.
+
+**Removed.** `src/lib/devAccounts.ts`, `src/components/auth/DevLoginForm.tsx`, the dev provider and `DEV_LOGIN_ENABLED`, every `'dev-token'` check, `mocksOnly()` and every mock branch in `src/lib/data.ts` and the server actions (events, profile, realtime, notifications), `listDepartments` (unused since §31), and `AUTH_DEV_LOGIN` from `.env.example` and `docker-compose.yml`.
+
+**Now.** Without `BACKEND_URL`, every login answers "temporarily unavailable" and data pages show the error page (`ApiUnavailable`), in development and production alike. `src/lib/mockData.ts` stays as sample data for the `/design-system` showcase (module 9: the components shown with realistic content, independent of the database) and the `/test` page; it contains no accounts or passwords.

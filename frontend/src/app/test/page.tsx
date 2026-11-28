@@ -2,11 +2,10 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { getFormatter, getLocale, getTranslations } from 'next-intl/server';
-import { DEV_LOGIN_ENABLED, getSessionState, signOut } from '@/auth';
+import { getSessionState, signOut } from '@/auth';
 import { RegisterForm } from '@/components/auth/RegisterForm';
 import { LanguageSwitcher } from '@/components/ui/LanguageSwitcher';
 import { LOCALE_INFO } from '@/i18n/config';
-import { hasBackend } from '@/lib/api/client';
 import { listClubs, listEvents } from '@/lib/data';
 import { RealtimeMonitor } from './RealtimeMonitor';
 import { SessionSwitcher } from './SessionSwitcher';
@@ -55,8 +54,8 @@ export default async function TestPage({
         <p className="font-semibold">Test page: Step 28, sign-up with any email + the 6-digit code</p>
         <p className="mt-2">
           Live since Phase 5:{' '}
-          <Link href="/auth/login" className="font-medium underline underline-offset-2">/auth/login</Link> (42,
-          Dev login {DEV_LOGIN_ENABLED ? 'on' : 'off'}),{' '}
+          <Link href="/auth/login" className="font-medium underline underline-offset-2">/auth/login</Link> (42 and
+          email),{' '}
           <Link href="/profile" className="font-medium underline underline-offset-2">/profile</Link> (alias /me,
           signed-in only).
         </p>
@@ -131,11 +130,7 @@ export default async function TestPage({
         <div>
           <h3 className="font-semibold">Data source right now</h3>
           <p className="mt-1">
-            {hasBackend() ? (
-              <>Django at <code>{process.env.BACKEND_URL}</code>: {liveEvents.length} events and {liveClubs.length} clubs read through lib/data.ts.</>
-            ) : (
-              <>Mocks (no <code>BACKEND_URL</code>): {liveEvents.length} events and {liveClubs.length} clubs from lib/mockData.ts, the dev fallback.</>
-            )}
+            Django at <code>{process.env.BACKEND_URL}</code>: {liveEvents.length} events and {liveClubs.length} clubs read through lib/data.ts.
           </p>
         </div>
 

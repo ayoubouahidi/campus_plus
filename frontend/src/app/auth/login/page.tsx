@@ -2,8 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
-import { DEV_LOGIN_ENABLED, auth, signIn } from '@/auth';
-import { DevLoginForm } from '@/components/auth/DevLoginForm';
+import { auth } from '@/auth';
 import { EmailLoginForm } from '@/components/auth/EmailLoginForm';
 import { LoginLayout } from '@/components/auth/LoginLayout';
 import { LoginDivider, LoginPanel } from '@/components/auth/LoginPanel';
@@ -17,17 +16,6 @@ export async function generateMetadata(): Promise<Metadata> {
     description: t('loginDescription'),
     robots: { index: false, follow: true },
   };
-}
-
-// The hidden `redirectTo` field can be edited in the browser: clean it again on the server.
-const redirectTarget = (formData: FormData) => safeNextPath(formData.get('redirectTo')?.toString());
-
-// Dev login server action: signIn() redirects straight to `redirectTo`. The 42 action (signInWith42) lives in
-// ./actions.ts, shared with /auth/register.
-async function signInWithDevLogin(formData: FormData) {
-  'use server';
-  if (!DEV_LOGIN_ENABLED) return;
-  await signIn('dev', { redirectTo: redirectTarget(formData) });
 }
 
 // `/auth/login` (Step 5.2, email form since Step 11.3). Full screen (no shell, lib/navigation.ts FULL_SCREEN_ROUTES).
@@ -64,7 +52,6 @@ export default async function LoginPage({
             {t('createAccountLink')}
           </Link>
         </p>
-        {DEV_LOGIN_ENABLED && <DevLoginForm action={signInWithDevLogin} next={next} />}
       </LoginPanel>
     </LoginLayout>
   );

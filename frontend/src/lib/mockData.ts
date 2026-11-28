@@ -1,4 +1,4 @@
-import { AttendeePreview, Department, Club, EventItem, User } from '@/types/api';
+import { AttendeePreview, Club, EventItem, User } from '@/types/api';
 import { AppNotification } from '@/types/notification';
 
 export const mockCurrentUser: User = {
@@ -10,9 +10,8 @@ export const mockCurrentUser: User = {
   club_id: 'club_leet_frame',
 };
 
-// Campus Hub serves 1337 only (decided 2026-11-22: EMINES and UM6P are not partners). One department, so the
-// sign-up form's school field has a single choice; the model keeps departments for the backend's shape.
-export const mockDepartments: Department[] = [{ id: 'dept_1337', name: '1337 Coding School', slug: '1337' }];
+// Sample data for the /design-system showcase and the /test page only (DOCS.md §34): the real pages read
+// Django through lib/data.ts. No accounts or passwords here.
 
 export const mockClubs: Club[] = [
   {
@@ -254,20 +253,3 @@ export const mockNotifications: AppNotification[] = [
     is_read: true,
   },
 ];
-
-// Full attendee list for /events/[id] (Phase 7: GET /api/events/:id/attendees). The current user is NOT
-// included: the page adds "You" from the session, so the list follows RSVP clicks. Starts with the event's
-// preview, then deterministic fake names until the count matches rsvps_count (minus the user if going).
-const FIRST_NAMES = ['Aya', 'Mehdi', 'Rania', 'Ilyas', 'Sara', 'Othmane', 'Lina', 'Adam', 'Hiba', 'Zakaria', 'Meryem', 'Reda'];
-const LAST_NAMES = ['Alaoui', 'Bennani', 'Cherkaoui', 'Daoudi', 'El Fassi', 'Ghazi', 'Hajji', 'Idrissi', 'Jabri', 'Kettani'];
-
-export const getMockAttendees = (event: EventItem): AttendeePreview[] => {
-  const others = Math.max(0, event.rsvps_count - (event.has_user_rsvpd ? 1 : 0));
-  const preview = event.attendees_preview.slice(0, others);
-  const generated = Array.from({ length: others - preview.length }, (_, i) => ({
-    id: `usr_gen_${event.id}_${i}`,
-    full_name: `${FIRST_NAMES[i % FIRST_NAMES.length]} ${LAST_NAMES[Math.floor(i / FIRST_NAMES.length) % LAST_NAMES.length]}`,
-    avatar_url: null,
-  }));
-  return [...preview, ...generated];
-};

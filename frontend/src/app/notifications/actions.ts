@@ -15,8 +15,7 @@ export type NotificationResult<T> = { ok: true; value: T } | { ok: false; error:
 
 async function withToken<T>(run: (token: string) => Promise<T>): Promise<NotificationResult<T>> {
   if ((await getSessionState()).status !== 'signed-in') return { ok: false, error: 'signed-out' };
-  // A dev login with a backend set has no Django token ('dev-token'). Mocks need none.
-  const token = (await getBackendToken()) ?? (process.env.BACKEND_URL ? null : 'mocks');
+  const token = await getBackendToken();
   if (!token) return { ok: false, error: 'signed-out' };
   try {
     return { ok: true, value: await run(token) };

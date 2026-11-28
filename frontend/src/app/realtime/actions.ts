@@ -4,7 +4,6 @@ import { cookies } from 'next/headers';
 import { getSessionState } from '@/auth';
 import { ApiError, apiFetch } from '@/lib/api/client';
 import { getBackendToken } from '@/lib/api/token';
-import { mocksOnly } from '@/lib/data';
 import { WS_COOKIE } from '@/lib/realtime';
 
 export type RealtimeAccess =
@@ -17,7 +16,6 @@ export type RealtimeAccess =
 // JavaScript ever reads it (REALTIME_FRONTEND_HANDOFF.md on branch Ahmed). Called again after every 4401 close.
 export async function connectRealtime(): Promise<RealtimeAccess> {
   if ((await getSessionState()).status !== 'signed-in') return { ok: false, reason: 'signed-out' };
-  if (mocksOnly()) return { ok: false, reason: 'disabled' }; // no Django: no live updates in dev
   const token = await getBackendToken();
   if (!token) return { ok: false, reason: 'signed-out' };
 
