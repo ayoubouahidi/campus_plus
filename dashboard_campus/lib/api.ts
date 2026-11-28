@@ -16,7 +16,10 @@ export async function backendFetch<T>(path: string, init: RequestInit = {}): Pro
     cache: "no-store",
   });
 
-  if (res.status === 401) redirect("/login"); // token expired
+  // Django no longer knows the token (database reset, signed out elsewhere). The cookie still holds it, so a plain
+  // /login would send the user straight back here: ?error= makes the login page show the form instead of
+  // redirecting, and signing in again replaces the cookie (DOCS.md §33).
+  if (res.status === 401) redirect("/login?error=SessionExpired");
   if (res.status === 204) return undefined as T;
   if (!res.ok) throw new Error(`Backend error ${res.status} on ${path}`);
   return res.json() as Promise<T>;

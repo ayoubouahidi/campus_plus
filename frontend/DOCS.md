@@ -6165,3 +6165,11 @@ interface SignupCodeFormProps {
 **Still true:** if a student is already signed in on the site when they change their photo in the dashboard, the navbar shows the new one at the next sign-in (the cookie only refreshes after a change made on the site itself, §26).
 
 **Checked:** `accounts.test_avatar_lifecycle` (42 sync keeps a custom avatar); in Chrome, a photo uploaded in the dashboard shows in the student navbar after an email sign-in. A real 42 sign-in needs the intra OAuth and is to be checked by hand: sign in with 42 after uploading a photo, the navbar shows the photo.
+
+## 33. Dashboard: an expired session no longer loops between /login and the dashboard (2026-11-28)
+
+**Bug.** After the database was reset (`make re` / `fclean`) or a token was revoked, a browser that still had the dashboard's sign-in cookie got "The page isn't redirecting properly": `backendFetch` (`dashboard_campus/lib/api.ts`) got a 401 and redirected to `/login`; the login page saw a session with a `backendToken` and redirected back to `/`; repeat.
+
+**Fix.** A 401 now redirects to `/login?error=SessionExpired`. The login page never redirects when `?error=` is set, so it shows the form with "Your session has expired. Sign in again to continue."; signing in replaces the cookie. The student site was not affected.
+
+**Workaround on an old build:** clear the cookies for `dashboard.localhost` (or use a private window).
