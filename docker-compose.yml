@@ -22,7 +22,7 @@ services:
       POSTGRES_HOST: db
       POSTGRES_PORT: "5432"
       REDIS_URL: redis://redis:6379/0
-      DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS:-localhost,127.0.0.1,backend,web,campushub.ma,dashboard.localhost,dashboard.campushub.ma}
+      DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS:-localhost,127.0.0.1,backend,campushub.ma,dashboard.localhost,dashboard.campushub.ma}
       DJANGO_CSRF_TRUSTED_ORIGINS: ${DJANGO_CSRF_TRUSTED_ORIGINS:-https://localhost,https://127.0.0.1,https://campushub.ma,https://dashboard.localhost,https://dashboard.campushub.ma}
       DJANGO_HTTPS_ENABLED: ${DJANGO_HTTPS_ENABLED:-true}
       DJANGO_SSL_REDIRECT: ${DJANGO_SSL_REDIRECT:-false}
