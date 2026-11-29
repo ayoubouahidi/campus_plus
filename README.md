@@ -87,13 +87,26 @@ The certificate is self-signed: accept the browser warning once per host.
 
 ### 4. Create the first super admin
 
+Nobody can sign up as a super admin from the website: every new account is a `STUDENT`. Create the first one from the terminal while the stack is running (`make up`):
+
+**Step 1: create the Django user.** Django asks for a username, an email and a password (typed twice). The email is required: the dashboard signs you in with email and password.
+
 ```bash
 docker compose exec backend python manage.py createsuperuser
-docker compose exec backend python manage.py shell -c \
-  "from accounts.models import User; User.objects.filter(email='you@example.com').update(role='SUPERADMIN')"
 ```
 
-Sign in at `https://dashboard.localhost`, create the clubs (with their category), then create board-member accounts and assign them to their club. Board members then publish events, and students see them on the student site.
+**Step 2: give it the `SUPERADMIN` role.** This is the role the dashboard checks. Replace the email with the one from step 1. It should print `1` (one user updated).
+
+```bash
+docker compose exec backend python manage.py shell -c \
+  "from accounts.models import User; print(User.objects.filter(email='you@example.com').update(role='SUPERADMIN'))"
+```
+
+**Step 3: sign in** at `https://dashboard.localhost` with that email and password.
+
+Once the first super admin exists, you can create more super admins and board members from the dashboard's **Users & roles** page. The Django admin (`https://localhost/admin/`) also works with the same account.
+
+Then, from the dashboard, create the clubs (with their category) and the board-member accounts, and assign them to their club. Board members then publish events, and students see them on the student site.
 
 ### Other commands
 
@@ -101,7 +114,7 @@ Sign in at `https://dashboard.localhost`, create the clubs (with their category)
 | --- | --- |
 | `make down` | Stop the containers |
 | `make logs` | Follow every service's logs |
-| `make dev` | Student site with live reload |
+| `make build-check` | Build the student site's production image without starting it (type check included) |
 | `make clean` | Stop and delete the volumes (database included) |
 | `make re` | Delete everything and rebuild |
 | `docker compose exec backend python manage.py test` | Backend tests |
