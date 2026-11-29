@@ -38,6 +38,14 @@ export const Modal = ({
   labelledBy,
 }: ModalProps) => {
   const surfaceRef = useRef<HTMLDivElement>(null);
+  // The latest onClose, read by the effect below without being one of its dependencies. Callers pass an inline
+  // function (a new one on every render), and pages with <AutoRefresh> re-render every 15 s and on window focus:
+  // with onClose as a dependency the effect re-ran and moved the focus back to the first field (the title)
+  // while the user was filling the form.
+  const onCloseRef = useRef(onClose);
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  });
   const mounted = useSyncExternalStore(
     () => () => {},
     () => true,
@@ -65,7 +73,7 @@ export const Modal = ({
     // 3. Escape closes; Tab stays inside the dialog
     const handleKeyDown = (event: KeyboardEvent) => {
       if (closeOnEsc && event.key === 'Escape') {
-        onClose();
+        onCloseRef.current();
         return;
       }
       if (event.key !== 'Tab' || !surfaceRef.current) return;
@@ -91,7 +99,7 @@ export const Modal = ({
       window.removeEventListener('keydown', handleKeyDown);
       previouslyFocused?.focus?.();
     };
-  }, [isOpen, closeOnEsc, onClose]);
+  }, [isOpen, closeOnEsc]);
 
   // Guard: Never render on the server, and don't render if closed
   if (!mounted || !isOpen) return null;
