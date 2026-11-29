@@ -6181,3 +6181,9 @@ interface SignupCodeFormProps {
 **Removed.** `src/lib/devAccounts.ts`, `src/components/auth/DevLoginForm.tsx`, the dev provider and `DEV_LOGIN_ENABLED`, every `'dev-token'` check, `mocksOnly()` and every mock branch in `src/lib/data.ts` and the server actions (events, profile, realtime, notifications), `listDepartments` (unused since §31), and `AUTH_DEV_LOGIN` from `.env.example` and `docker-compose.yml`.
 
 **Now.** Without `BACKEND_URL`, every login answers "temporarily unavailable" and data pages show the error page (`ApiUnavailable`), in development and production alike. `src/lib/mockData.ts` stays as sample data for the `/design-system` showcase (module 9: the components shown with realistic content, independent of the database) and the `/test` page; it contains no accounts or passwords.
+
+## 35. Dashboard dialogs: the focus no longer jumps back to the first field (2026-11-29)
+
+**Bug.** While filling the "New event" form (and any dashboard dialog), the focus jumped back to the title every 15 seconds and whenever the window regained focus (e.g. after a native date or select picker closed). `<AutoRefresh>` calls `router.refresh()` on that schedule; the page re-renders, the caller's inline `onClose` is a new function, and `Modal`'s setup effect depended on it (`[isOpen, closeOnEsc, onClose]`), so it re-ran and focused the dialog's first field again.
+
+**Fix** (`dashboard_campus/components/ui/Modal.tsx`). The latest `onClose` is kept in a ref (updated after every render) and read by the Escape handler; the effect depends only on `[isOpen, closeOnEsc]`, so it runs when the dialog opens and closes, not on every refresh. Auto-refresh keeps working. The student site's `Modal` was not affected: it moves the focus in a separate effect keyed on `[isOpen, mounted]`.
