@@ -82,7 +82,7 @@ export const ClubContactCard = React.forwardRef<HTMLElement, ClubContactCardProp
       visible: contact && (
         <div className="space-y-3">
           <div className="flex items-center gap-3">
-            <Avatar name={contact.president_name} size="md" aria-hidden="true" />
+            <Avatar name={contact.president_name} src={contact.president_avatar_url} size="md" aria-hidden="true" />
             <div className="min-w-0">
               <p className="truncate text-sm font-medium text-slate-900 dark:text-slate-100">
                 {contact.president_name}

@@ -12,11 +12,14 @@ export default auth((req) => {
   }
 
   const role = req.auth.user?.role;
-  if (pathname.startsWith("/super_admin") && role !== "SUPERADMIN") {
-    return Response.redirect(new URL("/login?error=AccessDenied", req.nextUrl));
-  }
-  if (pathname.startsWith("/admin") && role !== "BOARD_MEMBER") {
-    return Response.redirect(new URL("/login?error=AccessDenied", req.nextUrl));
+  const wrongArea =
+    (pathname.startsWith("/super_admin") && role !== "SUPERADMIN") ||
+    (pathname.startsWith("/admin") && role !== "BOARD_MEMBER");
+  if (wrongArea) {
+    // A board member or super admin in the other role's area: back to their own area (/ routes each role).
+    // Only an account with no dashboard role sees the notice on /login (DOCS.md §36).
+    const home = role === "SUPERADMIN" || role === "BOARD_MEMBER" ? "/" : "/login?error=AccessDenied";
+    return Response.redirect(new URL(home, req.nextUrl));
   }
 });
 

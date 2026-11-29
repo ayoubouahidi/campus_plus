@@ -71,7 +71,11 @@ export default async function LoginPage({
 }) {
   const { error, callbackUrl } = await searchParams;
   const session = await auth();
-  if (session?.backendToken && !error) redirect("/");
+  // Signed in with a dashboard role: leave, even with an old ?error= in the URL (a refresh used to keep showing
+  // it). Except SessionExpired: Django no longer knows that token, so redirecting would loop (DOCS.md §33, §36).
+  const role = session?.user?.role;
+  const hasDashboardRole = role === "SUPERADMIN" || role === "BOARD_MEMBER";
+  if (session?.backendToken && (!error || (hasDashboardRole && error !== "SessionExpired"))) redirect("/");
   const notice = error ? NOTICES[error] : undefined;
 
   return (

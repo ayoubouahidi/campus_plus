@@ -19,6 +19,7 @@ export async function loadSearchData(): Promise<{ events: EventItem[]; clubs: Cl
       const copy = { ...club };
       delete copy.president_email;
       delete copy.president_phone;
+      delete copy.president_avatar_url;
       return copy;
     }),
   };
