@@ -5,12 +5,18 @@ import { CAMPUS_TIME_ZONE, cachedFormatter } from '@/lib/time';
 // The president's contact details. Only for signed-in students: the page passes `null` to signed-out
 // visitors so the details never reach their browser (Phase 5: from the real session; the API must also
 // omit these fields for anonymous requests).
-export type ClubContact = Pick<Club, 'president_name' | 'president_email' | 'president_phone'>;
+export type ClubContact = Pick<Club, 'president_name' | 'president_email' | 'president_phone' | 'president_avatar_url'>;
 
-export const getClubContact = ({ president_name, president_email, president_phone }: Club): ClubContact => ({
+export const getClubContact = ({
   president_name,
   president_email,
   president_phone,
+  president_avatar_url,
+}: Club): ClubContact => ({
+  president_name,
+  president_email,
+  president_phone,
+  president_avatar_url,
 });
 
 // Lookups and counts for /clubs and /clubs/[slug]. Pure: lists and "now" are passed in, so pages decide

@@ -237,9 +237,29 @@ class FrontendClubAndDepartmentCompatibilityTests(SimpleTestCase):
         self.assertEqual(data['president_name'], 'Yassine El Amrani')
         self.assertEqual(data['member_count'], 86)
         for private_field in (
-            'contact_email', 'president_email', 'president_phone', 'phone',
+            'contact_email', 'president_email', 'president_phone',
+            'president_avatar_url', 'phone',
         ):
             self.assertNotIn(private_field, data)
+
+    def test_signed_in_students_get_the_president_picture(self):
+        # The contact card shows the president's picture (their upload, else their 42 picture).
+        from accounts.models import User
+
+        self.president.user = User(
+            id=40,
+            username='president',
+            email='president@example.com',
+            avatar_url='https://cdn.intra.42.fr/users/president.jpg',
+        )
+        request = APIRequestFactory().get('/api/clubs/leet-dev/')
+        request.user = User(id=41, username='student', is_active=True)
+        data = ClubSerializer(self.club, context={'request': request}).data
+        self.assertEqual(data['president_avatar_url'], 'https://cdn.intra.42.fr/users/president.jpg')
+
+        self.president.user = None
+        data = ClubSerializer(self.club, context={'request': request}).data
+        self.assertEqual(data['president_avatar_url'], '')
 
     @patch.object(ClubViewSet, 'get_queryset', return_value=[])
     def test_club_detail_lookup_is_slug_based_and_list_is_bare_array(

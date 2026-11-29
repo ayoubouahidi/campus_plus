@@ -60,6 +60,7 @@ class ClubSerializer(serializers.ModelSerializer):
     president_name = serializers.SerializerMethodField()
     president_email = serializers.SerializerMethodField()
     president_phone = serializers.SerializerMethodField()
+    president_avatar_url = serializers.SerializerMethodField()
     member_count = serializers.SerializerMethodField()
     event_count = serializers.SerializerMethodField()
     upcoming_event_count = serializers.SerializerMethodField()
@@ -92,6 +93,13 @@ class ClubSerializer(serializers.ModelSerializer):
             return ''
         return club.head.phone
 
+    @extend_schema_field(OpenApiTypes.STR)
+    def get_president_avatar_url(self, club):
+        # The president's picture: their upload, else their 42 picture ('' without one), as on the nav avatar.
+        if club.head is None or club.head.user is None:
+            return ''
+        return club.head.user.avatar_url
+
     def to_representation(self, instance):
         data = super().to_representation(instance)
         request = self.context.get('request')
@@ -103,6 +111,7 @@ class ClubSerializer(serializers.ModelSerializer):
         ):
             data.pop('president_email', None)
             data.pop('president_phone', None)
+            data.pop('president_avatar_url', None)
         return data
 
     @staticmethod
@@ -143,6 +152,7 @@ class ClubSerializer(serializers.ModelSerializer):
             'president_name',
             'president_email',
             'president_phone',
+            'president_avatar_url',
             'member_count',
             'event_count',
             'upcoming_event_count',

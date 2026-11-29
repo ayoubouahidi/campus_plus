@@ -51,6 +51,7 @@ export interface RawClub {
   // Only for signed-in requests, once the API sends them (TEAM_NEEDS BE1). Absent today.
   president_email?: string;
   president_phone?: string;
+  president_avatar_url?: string; // '' without a picture; signed-in requests only, like email and phone
   upcoming_event_count?: number;
   created_at: string;
 }

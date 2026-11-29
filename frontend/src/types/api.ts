@@ -35,6 +35,7 @@ export interface Club {
     // Private: the API sends these only to signed-in users (absent for anonymous requests, API_SPEC.md).
     president_phone? : string;
     president_email? : string;
+    president_avatar_url? : string;
     created_at : string;
 }
 

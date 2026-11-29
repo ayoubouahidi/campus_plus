@@ -6187,3 +6187,17 @@ interface SignupCodeFormProps {
 **Bug.** While filling the "New event" form (and any dashboard dialog), the focus jumped back to the title every 15 seconds and whenever the window regained focus (e.g. after a native date or select picker closed). `<AutoRefresh>` calls `router.refresh()` on that schedule; the page re-renders, the caller's inline `onClose` is a new function, and `Modal`'s setup effect depended on it (`[isOpen, closeOnEsc, onClose]`), so it re-ran and focused the dialog's first field again.
 
 **Fix** (`dashboard_campus/components/ui/Modal.tsx`). The latest `onClose` is kept in a ref (updated after every render) and read by the Escape handler; the effect depends only on `[isOpen, closeOnEsc]`, so it runs when the dialog opens and closes, not on every refresh. Auto-refresh keeps working. The student site's `Modal` was not affected: it moves the focus in a separate effect keyed on `[isOpen, mounted]`.
+
+## 36. Dashboard login: an old `?error=` no longer keeps a signed-in user on /login (2026-11-29)
+
+**Bug.** A board member who opened `/super_admin` (or a super admin who opened `/admin`) was sent to `/login?error=AccessDenied` while still signed in. Since §33 the login page doesn't redirect when `?error=` is set, so a refresh kept showing "You can't open that page"; removing `?error=` from the URL "signed in automatically" (the session had never ended).
+
+**Fix.**
+- `dashboard_campus/proxy.ts`: a signed-in super admin or board member in the other role's area is sent to `/`, which routes each role to its own area. Only an account with no dashboard role gets `/login?error=AccessDenied`.
+- `dashboard_campus/app/login/page.tsx`: a session with a dashboard role always leaves `/login`, whatever the error, except `SessionExpired` (Django no longer knows that token; redirecting would bring back the §33 loop). An account without a dashboard role stays on `/login` and sees the notice, so there's no loop.
+
+## 37. Club page: the president's picture on the contact card (2026-11-29)
+
+**Before.** The contact card on `/clubs/[slug]` showed only the president's initials: the API sent no picture.
+
+**Now.** `ClubSerializer` sends `president_avatar_url`: the president's `User.avatar_url` (their uploaded picture from the student site or the dashboard, else their 42 picture; `''` without one). Like `president_email` and `president_phone`, it's left out of anonymous answers, and `loadSearchData` strips it from the search data. The front end maps it (`raw.ts`, `mappers.ts`, `types/api.ts`, `getClubContact`) and `ClubContactCard` passes it to `Avatar`, which falls back to the initials. The club query already loads `head__user`, so there's no extra query. Test: `core_data/test_frontend_compatibility.py`.

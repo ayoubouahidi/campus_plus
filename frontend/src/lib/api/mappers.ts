@@ -61,6 +61,7 @@ export const toClub = (raw: RawClub): Club | null => {
     // Copied only when Django sent them (signed-in requests, TEAM_NEEDS BE1), so "absent" stays absent.
     ...(raw.president_email ? { president_email: raw.president_email } : {}),
     ...(raw.president_phone ? { president_phone: raw.president_phone } : {}),
+    ...(raw.president_avatar_url ? { president_avatar_url: raw.president_avatar_url } : {}),
     created_at: raw.created_at,
   };
 };
