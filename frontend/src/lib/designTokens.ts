@@ -74,7 +74,7 @@ export const STATUS_SWATCHES: Record<StatusTone, Swatch> = {
   neutral: { name: 'slate-400', className: 'bg-slate-400', role: 'Neutral: past, inactive' },
 };
 
-// One colour family per event category (CLAUDE.md design tokens), shown through the Badge atom.
+// One colour family per event category (design tokens), shown through the Badge atom.
 export const CATEGORY_SWATCHES: Record<EventCategory, Swatch> = {
   Tech: { name: 'lime-500', className: 'bg-lime-500' },
   Media: { name: 'violet-500', className: 'bg-violet-500', dark: true },

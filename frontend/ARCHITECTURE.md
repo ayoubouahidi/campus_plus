@@ -9,7 +9,6 @@
 | **`ARCHITECTURE.md`** (this file) | How the whole app fits together, where things live, how data flows, and the React / Next.js concepts behind it. Start here. |
 | `DOCS.md` | The detailed engineering record: one entry per component / step, with props, tradeoffs and what was verified (§ numbers are referenced below). |
 | `COMPONENT-USAGE.md` | Copy-paste snippets for the basic UI components (Button, Badge, Input, …). |
-| `CLAUDE.md` / `AGENTS.md` | Rules for the AI assistant (also a good summary of the coding rules). |
 
 *Last updated: 2026-11-06 (end of Phase 4 + campus background + dev setup).*
 
@@ -80,7 +79,7 @@ Commands from the **repo root**:
 
 ```
 frontend/
-├── ARCHITECTURE.md · DOCS.md · COMPONENT-USAGE.md · CLAUDE.md · AGENTS.md   docs
+├── ARCHITECTURE.md · DOCS.md · COMPONENT-USAGE.md   docs
 ├── next.config.ts        output: 'standalone' (small Docker image), allowedDevOrigins (phones on the LAN)
 ├── eslint.config.mjs     Next 16 flat config (core-web-vitals + typescript)
 ├── tsconfig.json         strict; path alias  @/*  →  src/*
