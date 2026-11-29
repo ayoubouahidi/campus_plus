@@ -62,15 +62,13 @@ Commands from the **repo root**:
 
 | Command | What it does |
 | --- | --- |
-| `make dev` | Everything, with the frontend **source mounted** into its container: save a file → the page reloads in ~2 s. Use this while developing. |
-| `make up` | Everything, using the code baked into the image (no live reload). The team default. |
-| `make typecheck` | TypeScript check (`tsc --noEmit`) inside the container. |
-| `make lint` | ESLint inside the container. |
+| `make up` | Everything, from the production images (no live reload: rebuild with `make up` after a change). |
+| `make build-check` | Builds the frontend's production image without starting it. `next build` type-checks, so a type error fails here. |
 | `make clear-images` | Forget Next's resized copies of images. Run it after replacing a file in `public/` **with the same name** (see §7.5). |
 | `make logs` / `make down` | Follow logs / stop. |
 
 - Open **`https://localhost`** (accept the self-signed certificate). From a phone on the same Wi-Fi: `https://<your-mac-ip>`.
-- **`node_modules` only exists inside the container.** Run npm there: `docker compose exec frontend npm install <pkg>`, then `make dev` to rebuild.
+- **`node_modules` only exists inside the image's build stage.** Add a dependency to `package.json` / `package-lock.json`, then `make up` rebuilds the image with it.
 - `/test` is the **dev-only test page** where every new piece is tried before it goes into a real page (it's a 404 in production). See §12.
 
 ---
@@ -582,12 +580,12 @@ RSVP updates the UI immediately (`setEvent(toggleRsvp)`) and shows a toast; in P
 
 ### Add a field to events (e.g. `capacity`)
 1. `types/api.ts` → add `capacity: number` to `EventItem`.
-2. `make typecheck` → TypeScript lists every mock/object missing it; fill `mockData.ts`.
+2. `make build-check` → TypeScript lists every mock/object missing it; fill `mockData.ts`.
 3. Show it: e.g. in `EventDetails` (server) or `RsvpCard` (client).
 
 ### Add an event category
 1. Add it to `EventCategory` in `types/api.ts` and `EVENT_CATEGORIES` in `lib/events.ts`.
-2. `make typecheck` → fill every `Record<EventCategory, …>` it flags (labels, badge, chips, dots, accents, flyer fallback).
+2. `make build-check` → fill every `Record<EventCategory, …>` it flags (labels, badge, chips, dots, accents, flyer fallback).
 
 ### Show a date or time
 Format it **in the page (server)** with a helper from `lib/time.ts` / `lib/calendar.ts` and pass the string down. Never `new Date().toLocale…()` inside a client component.

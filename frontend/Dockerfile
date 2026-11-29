@@ -1,11 +1,9 @@
-# Campus Hub student site: one Dockerfile, two ways to run (Step 19.1, frontend DOCS.md §19).
+# Campus Hub student site: production image (Step 19.1, frontend DOCS.md §19, §40).
 #
 #   make up    → the last stage, `runner`: production. `next build` once, then the small standalone server.
-#   make dev   → the `dev` stage (docker-compose.dev.yml picks it): `next dev` with hot reload on the mounted source.
 #
 # Stages (each starts from the same base; Docker only rebuilds the ones whose inputs changed):
-#   base → deps → dev
-#             └→ builder → runner
+#   base → deps → builder → runner
 
 # ---------------------------------------------------------------------------------------------------------------
 # base: Node 22 LTS on Alpine (small). Pinned to a major version: a new Node major is a deliberate upgrade.
@@ -26,14 +24,6 @@ COPY package.json package-lock.json ./
 RUN npm ci
 
 # ---------------------------------------------------------------------------------------------------------------
-# dev: what the old single-stage image did. The source is mounted from the host by docker-compose.dev.yml;
-# the COPY below only matters if the dev image is ever run without the mount.
-FROM deps AS dev
-COPY . .
-EXPOSE 3000
-CMD ["npm", "run", "dev"]
-
-# ---------------------------------------------------------------------------------------------------------------
 # builder: compiles the production build. `next build` type-checks the code (a type error stops the image
 # here, before it can run), bundles and minifies it, and with output: "standalone" (next.config.ts) writes
 # .next/standalone: a tiny server.js plus only the node_modules files the app really uses.
@@ -44,7 +34,7 @@ RUN npm run build
 
 # ---------------------------------------------------------------------------------------------------------------
 # runner: what actually runs in production. No source code, no dev tools, no full node_modules: only the
-# standalone server, the static assets and public/. About a tenth of the dev image.
+# standalone server, the static assets and public/. About a tenth of the build stage.
 FROM base AS runner
 # HOSTNAME=0.0.0.0: listen on every interface of the container, so nginx (another container) can reach it.
 ENV NODE_ENV=production \

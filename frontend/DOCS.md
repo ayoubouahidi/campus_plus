@@ -82,6 +82,8 @@ This codebase is the **Student & Public Web App**, open to everyone including si
 
 ### 1.5b Development Setup (2026-11-06)
 
+> **Removed 2026-11-29 (§40):** `docker-compose.dev.yml`, `make dev`, `make lint` and `make typecheck` no longer exist. `make up` (production) is the only way to run; `make build-check` type-checks.
+
 | Command (repo root) | What it does |
 | --- | --- |
 | `make dev` | Starts everything with `docker-compose.dev.yml`: `./frontend` is mounted into the container, so edits hot-reload in `next dev` (~2 s, no rebuild, no copying). `node_modules` and `.next` stay in the container (anonymous volumes): the host has no `node_modules`. |
@@ -6206,6 +6208,28 @@ interface SignupCodeFormProps {
 
 **Bug.** `/login?error=SessionExpired` never redirected (§33, §36), even when the cookie's token worked again. A refresh kept showing the notice, and removing `?error=` from the URL signed you in.
 
-**Why it expires.** Django keeps one token per user (`Token.objects.get_or_create`), and signing out on the student site deletes it (`accounts/views.py`, logout). The same person's dashboard session then gets a 401 and shows "Your session has expired".
+**Why it expires.** Django keeps one token per user (`Token.objects.get_or_create`), and the dashboard's logout deletes it (`dashboard_campus/app/actions.ts` calls `POST /api/auth/logout/`). Any other session still holding that token (another browser, another tab signed in earlier) then gets a 401 and shows "Your session has expired". The student site's sign-out only clears its own cookie and doesn't revoke the token.
 
 **Fix** (`dashboard_campus/app/login/page.tsx`). With `SessionExpired` and a dashboard-role session, the page asks Django (`GET /api/me/` with the token). If it answers 200, the user goes to their area. Otherwise the form stays, as before, so there's no loop. A network error counts as "not valid".
+
+## 39. Dashboard login: a refresh no longer keeps "session expired" or "student account" (2026-11-29)
+
+**Bug.** After "Your session has expired" or "This is a student account", a refresh showed the same notice again, because `?error=` stayed in the URL. Removing it by hand didn't help with an expired session: `/login` without an error redirected any session to `/`, the dead token got a 401 there, and the user landed back on `/login?error=SessionExpired`.
+
+**Fix.**
+- `dashboard_campus/app/login/page.tsx`: `/login` redirects to `/` only for a super admin or board member whose token Django still accepts (`GET /api/me/` answers 200), whatever `?error=` says. Any other session (dead token, no dashboard role) sees the form, so there's no loop. Signing in again replaces the old session cookie.
+- `dashboard_campus/components/ClearErrorParam.tsx`: once the notice is shown, `history.replaceState` removes `?error=` from the address bar (`?callbackUrl=` stays). A refresh then shows the plain sign-in page.
+
+Checked in Chrome against a separate copy of the dashboard (dead-token session cookie; student refusal; signed-out visitor): the notice shows once, reloads show the clean form, no redirect loop.
+
+## 40. Production only: `docker-compose.dev.yml` and its commands removed (2026-11-29)
+
+**Why.** Master dropped `docker-compose.dev.yml` and `setup.sh` (commits `9743c57`, `f62253b`): the project runs only as production images (`make up`). Everything that still pointed at them would fail.
+
+**Removed or changed.**
+- `Makefile`: `make dev`, `make lint`, `make typecheck` and `DEV_RUN` (they ran `docker compose -f docker-compose.dev.yml …`). `make build-check` stays: it builds the production image, and `next build` type-checks.
+- `frontend/Dockerfile`: the `dev` stage (`next dev`, only used by the dev compose file). Stages are now `base → deps → builder → runner`.
+- `backend/tests.py`: two tests read `setup.sh`. The Python-version test now checks `.python-version` against the interpreter and the `Dockerfile` only; the Daphne test checks `requirements.txt` only.
+- `README.md`, `frontend/ARCHITECTURE.md`: the command tables list `make up` and `make build-check` instead of `make dev` / `lint` / `typecheck`.
+
+**Working without live reload.** Change the code, then `make up` (rebuilds only the images whose files changed). Older sections that mention `make dev` describe how it was then.

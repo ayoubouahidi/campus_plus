@@ -198,11 +198,9 @@ class EnvironmentConfigurationTests(SimpleTestCase):
             self.project_root / '.python-version'
         ).read_text().strip()
         dockerfile = (self.project_root / 'Dockerfile').read_text()
-        setup_script = (self.project_root / 'setup.sh').read_text()
 
         self.assertEqual(expected, f'{sys.version_info.major}.{sys.version_info.minor}')
         self.assertIn(f'FROM python:{expected}-slim', dockerfile)
-        self.assertIn(f'uv venv .venv --python {expected}', setup_script)
 
     def test_environment_template_documents_required_names_without_real_secrets(self):
         template_path = self.project_root / '.env.example'
@@ -231,9 +229,7 @@ class EnvironmentConfigurationTests(SimpleTestCase):
         }.issubset(configured_names))
         self.assertEqual(template.count('CHANGE_ME_GENERATE_A_UNIQUE_RANDOM_VALUE'), 2)
 
-    def test_setup_installs_daphne_only_through_requirements(self):
+    def test_daphne_is_installed_through_requirements(self):
         requirements = (self.project_root / 'requirements.txt').read_text()
-        setup_script = (self.project_root / 'setup.sh').read_text()
 
         self.assertIn('daphne>=4.2,<5.0', requirements)
-        self.assertNotIn('uv pip install --python .venv/bin/python "daphne', setup_script)
