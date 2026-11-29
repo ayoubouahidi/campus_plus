@@ -50,13 +50,14 @@ export const Specimen = React.forwardRef<HTMLElement, SpecimenProps>(
   ({ title, path, description, children, className = '', ...props }, ref) => (
     <article
       ref={ref}
-      className={`rounded-xl border border-slate-200/80 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900 ${className}`}
+      className={`min-w-0 rounded-xl border border-slate-200/80 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900 ${className}`}
       {...props}
     >
       <div className="mb-4 space-y-1">
         <h3 className="text-base font-semibold text-slate-900 dark:text-slate-100">{title}</h3>
         {path && (
-          <p className="font-mono text-xs text-slate-500 dark:text-slate-400" dir="ltr">
+          // break-all: a long file path has no spaces to wrap at and widened the page on phones.
+          <p className="break-all font-mono text-xs text-slate-500 dark:text-slate-400" dir="ltr">
             {path}
           </p>
         )}
