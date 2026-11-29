@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { CampusIllustration } from "@/components/CampusIllustration";
+import ClearErrorParam from "@/components/ClearErrorParam";
 import LoginForm from "@/components/LoginForm";
 import { Logo } from "@/components/ui/Logo";
 import ThemeToggle from "@/components/ui/ThemeToggle";
@@ -84,16 +85,13 @@ export default async function LoginPage({
 }) {
   const { error, callbackUrl } = await searchParams;
   const session = await auth();
-  // Signed in with a dashboard role: leave, even with an old ?error= in the URL (a refresh used to keep showing
-  // it). For SessionExpired, only once Django accepts the token again: redirecting with a dead one would loop
-  // (DOCS.md §33, §36, §38).
+  // Leave /login only for a dashboard role whose Django token still works, whatever ?error= says. With a dead
+  // token (expired session) or no dashboard role, show the form: sending them to "/" would bounce them back
+  // here with ?error=SessionExpired again and again (DOCS.md §33, §36, §38, §39).
   const role = session?.user?.role;
   const hasDashboardRole = role === "SUPERADMIN" || role === "BOARD_MEMBER";
-  if (session?.backendToken) {
-    const leave =
-      !error ||
-      (hasDashboardRole && (error !== "SessionExpired" || (await tokenStillValid(session.backendToken))));
-    if (leave) redirect("/");
+  if (session?.backendToken && hasDashboardRole && (await tokenStillValid(session.backendToken))) {
+    redirect("/");
   }
   const notice = error ? NOTICES[error] : undefined;
 
@@ -116,6 +114,9 @@ export default async function LoginPage({
             <p className="mt-1.5 text-sm text-slate-500 dark:text-slate-400">
               Sign in to manage your club or Campus Hub.
             </p>
+
+            {/* Shown once: ?error= leaves the address bar, so a refresh gives the plain sign-in page. */}
+            {error && <ClearErrorParam />}
 
             {notice && (
               <div role="alert" className={`mt-7 rounded-lg border p-3 text-sm ${NOTICE_STYLES[notice.tone].box}`}>
