@@ -12,6 +12,19 @@ function safeCallbackUrl(value: string | undefined) {
   return value && value.startsWith("/") && !value.startsWith("//") ? value : "/";
 }
 
+/** True when Django still accepts this token (GET /api/me/ answers 200). Any failure counts as "no". */
+async function tokenStillValid(token: string) {
+  try {
+    const res = await fetch(`${process.env.BACKEND_URL}/api/me/`, {
+      headers: { Authorization: `Token ${token}` },
+      cache: "no-store",
+    });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
 type Notice = { tone: "warning" | "danger"; title: string; description: string };
 
 // Messages for ?error= (set by Auth.js, the 42 sign-in callback or the route guard).
@@ -72,10 +85,16 @@ export default async function LoginPage({
   const { error, callbackUrl } = await searchParams;
   const session = await auth();
   // Signed in with a dashboard role: leave, even with an old ?error= in the URL (a refresh used to keep showing
-  // it). Except SessionExpired: Django no longer knows that token, so redirecting would loop (DOCS.md §33, §36).
+  // it). For SessionExpired, only once Django accepts the token again: redirecting with a dead one would loop
+  // (DOCS.md §33, §36, §38).
   const role = session?.user?.role;
   const hasDashboardRole = role === "SUPERADMIN" || role === "BOARD_MEMBER";
-  if (session?.backendToken && (!error || (hasDashboardRole && error !== "SessionExpired"))) redirect("/");
+  if (session?.backendToken) {
+    const leave =
+      !error ||
+      (hasDashboardRole && (error !== "SessionExpired" || (await tokenStillValid(session.backendToken))));
+    if (leave) redirect("/");
+  }
   const notice = error ? NOTICES[error] : undefined;
 
   return (
