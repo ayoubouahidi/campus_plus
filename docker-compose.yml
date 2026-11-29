@@ -158,16 +158,9 @@ services:
   cadvisor:
     image: ghcr.io/google/cadvisor:0.56.2
     restart: unless-stopped
-    # cAdvisor 0.56 reads Docker containers through containerd's socket. Docker Desktop / OrbStack keep it in
-    # /run/docker/containerd/, a plain Linux install in /run/containerd/: use whichever exists (both are under
-    # the /var/run mount below). With the wrong one it sees no containers and the Grafana container panels stay empty.
-    entrypoint:
-      - /bin/sh
-      - -c
-      - |
-        sock=/var/run/containerd/containerd.sock
-        [ -S /var/run/docker/containerd/containerd.sock ] && sock=/var/run/docker/containerd/containerd.sock
-        exec /usr/bin/cadvisor -logtostderr --enable_metrics=cpu,memory --docker_only=true --containerd="$$sock"
+    command:
+      - '--enable_metrics=cpu,memory'
+      - '--docker_only=true'
     expose:
       - "8080"
     volumes:
