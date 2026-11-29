@@ -6201,3 +6201,11 @@ interface SignupCodeFormProps {
 **Before.** The contact card on `/clubs/[slug]` showed only the president's initials: the API sent no picture.
 
 **Now.** `ClubSerializer` sends `president_avatar_url`: the president's `User.avatar_url` (their uploaded picture from the student site or the dashboard, else their 42 picture; `''` without one). Like `president_email` and `president_phone`, it's left out of anonymous answers, and `loadSearchData` strips it from the search data. The front end maps it (`raw.ts`, `mappers.ts`, `types/api.ts`, `getClubContact`) and `ClubContactCard` passes it to `Avatar`, which falls back to the initials. The club query already loads `head__user`, so there's no extra query. Test: `core_data/test_frontend_compatibility.py`.
+
+## 38. Dashboard login: "Your session has expired" no longer sticks once the session works again (2026-11-29)
+
+**Bug.** `/login?error=SessionExpired` never redirected (§33, §36), even when the cookie's token worked again. A refresh kept showing the notice, and removing `?error=` from the URL signed you in.
+
+**Why it expires.** Django keeps one token per user (`Token.objects.get_or_create`), and signing out on the student site deletes it (`accounts/views.py`, logout). The same person's dashboard session then gets a 401 and shows "Your session has expired".
+
+**Fix** (`dashboard_campus/app/login/page.tsx`). With `SessionExpired` and a dashboard-role session, the page asks Django (`GET /api/me/` with the token). If it answers 200, the user goes to their area. Otherwise the form stays, as before, so there's no loop. A network error counts as "not valid".
